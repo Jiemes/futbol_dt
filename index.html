@@ -46,6 +46,7 @@
     <div id="app-message" class="app-message" role="status" aria-live="polite" hidden></div>
     <section id="screen-home" class="screen active">
       <header class="screen-header"><div><p class="eyebrow">CUERPO TÉCNICO · PALOMETAS</p><h1>Sub 17, todo a mano.</h1><p>Cumpleaños, entrenamientos, próximos rivales y jugadas.</p></div><button class="btn btn-primary" onclick="app.exportBirthdays()">Agendar todos los cumpleaños</button></header>
+      <article class="training-home-card"><div><p class="eyebrow">PRETEMPORADA · SUB 17 · 2027</p><h2>Plan de seis semanas <span>· 12 entrenamientos</span></h2><p>19 ejercicios reutilizables, armados de cancha, variantes y gráficos descargables.</p></div><a class="btn btn-primary" href="pretemporada.html#plan">Abrir pretemporada <span aria-hidden="true">→</span></a></article>
       <div id="home-training"></div>
       <div class="quick-stats">
         <div class="stat-card"><div class="stat-info"><h3 id="stat-total-players">0</h3><p>Jugadoras del plantel</p></div></div>
@@ -65,7 +66,7 @@
       <div id="players-grid" class="players-grid" aria-live="polite"></div>
     </section>
     <section id="screen-trainings" class="screen" aria-labelledby="trainings-heading">
-      <header class="screen-header"><div><p class="eyebrow">DE LA IDEA A LA CANCHA</p><h1 id="trainings-heading">Entrenamientos</h1><p>Cada sesión por fecha de carga. Abrila y recorré el trabajo paso a paso.</p></div><button type="button" class="btn btn-secondary" data-screen="exercise-builder" data-board-archive>Ejercicios guardados</button></header>
+      <header class="screen-header"><div><p class="eyebrow">DE LA IDEA A LA CANCHA</p><h1 id="trainings-heading">Entrenamientos</h1><p>Recorré las sesiones por fecha de carga o la nueva planificación de pretemporada, organizada por semanas.</p></div><div class="button-row"><a class="btn btn-primary" href="pretemporada.html#plan">Pretemporada 2027</a><a class="btn btn-secondary" href="pretemporada.html#banco">Banco de ejercicios</a><button type="button" class="btn btn-secondary" data-screen="exercise-builder" data-board-archive>Ejercicios guardados</button></div></header>
       <div id="trainings-catalog"></div>
       <div id="training-guide" hidden></div>
       <noscript>Activá JavaScript para recorrer los entrenamientos.</noscript>
