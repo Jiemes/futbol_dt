@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Plantel, entrenamientos, formaciones, ejercicios y fixture de Palometas Sub 17 femenina.">
-  <title>Palometas · Sub 17 femenina</title>
+  <title>Palometas · Fútbol femenino</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
@@ -17,21 +17,28 @@
   <div id="login-overlay" class="login-overlay active">
     <div class="login-card">
       <img src="images/logo.png" alt="Escudo de Palometas" class="login-logo">
-      <h1>PALOMETAS <span>SUB 17</span></h1>
+      <h1>PALOMETAS <span>FEMENINA</span></h1>
       <p>Acceso del cuerpo técnico</p>
       <form id="login-form">
         <div class="input-group"><label for="login-email">Correo electrónico</label><input id="login-email" type="email" autocomplete="username" required></div>
         <div class="input-group"><label for="login-password">Contraseña</label><input id="login-password" type="password" autocomplete="current-password" required></div>
-        <button type="submit" class="btn btn-primary btn-block">Ingresar</button>
+        <button id="login-submit" type="submit" class="btn btn-primary btn-block">Ingresar</button>
+        <p id="login-status" class="form-error" role="status" aria-live="polite"></p>
+        <div class="button-row">
+          <button id="login-reset" type="button" class="btn btn-secondary">Olvidé mi contraseña</button>
+          <button id="login-verify-send" type="button" class="btn btn-secondary" hidden>Enviar enlace de verificación</button>
+          <button id="login-verify-refresh" type="button" class="btn btn-secondary" hidden>Ya verifiqué mi correo</button>
+          <button id="login-switch-account" type="button" class="btn btn-secondary" hidden>Cerrar sesión / cambiar cuenta</button>
+        </div>
       </form>
     </div>
   </div>
-  <button id="mobile-toggle" class="mobile-toggle" aria-label="Abrir menú"><i class="fas fa-bars" aria-hidden="true"></i></button>
-  <nav class="sidebar" id="sidebar" aria-label="Navegación principal">
-    <div class="sidebar-header"><img src="images/logo.png" alt="" class="main-logo"><h2>PALOMETAS<br><span>SUB 17 FEMENINA</span></h2></div>
+  <button inert id="mobile-toggle" class="mobile-toggle" aria-label="Abrir menú"><i class="fas fa-bars" aria-hidden="true"></i></button>
+  <nav inert class="sidebar" id="sidebar" aria-label="Navegación principal">
+    <div class="sidebar-header"><img src="images/logo.png" alt="" class="main-logo"><h2>PALOMETAS<br><span>FÚTBOL FEMENINO</span></h2></div>
     <ul class="nav-links">
       <li class="active" data-screen="home" tabindex="0"><i class="fas fa-home" aria-hidden="true"></i>Inicio</li>
-      <li data-screen="players" tabindex="0"><i class="fas fa-users" aria-hidden="true"></i>Plantel Sub 17</li>
+      <li data-screen="players" tabindex="0"><i class="fas fa-users" aria-hidden="true"></i>Plantel</li>
       <li data-screen="trainings" tabindex="0"><i class="fas fa-stopwatch" aria-hidden="true"></i>Entrenamientos</li>
       <li data-screen="formations" tabindex="0"><i class="fas fa-clipboard-list" aria-hidden="true"></i>Formaciones</li>
       <li data-screen="exercise-builder" tabindex="0"><i class="fas fa-pen-ruler" aria-hidden="true"></i>Creador de ejercicios</li>
@@ -39,13 +46,14 @@
       <li data-screen="library" tabindex="0"><i class="fas fa-play-circle" aria-hidden="true"></i>Jugadas</li>
       <li data-screen="config" id="nav-config" tabindex="0" style="display:none"><i class="fas fa-cog" aria-hidden="true"></i>Accesos</li>
     </ul>
-    <div class="sidebar-footer"><button class="logout-btn" onclick="auth.logout()">Cerrar sesión</button><p>Lunes y miércoles · 19 a 21 h</p></div>
+    <div class="sidebar-footer"><button class="logout-btn" onclick="auth.logout()">Cerrar sesión</button><p>Sub 17: lunes y miércoles · 19 a 21 h</p></div>
   </nav>
   <div id="sidebar-overlay" class="sidebar-overlay"></div>
-  <main class="content-area">
+  <main inert class="content-area">
+    <div class="button-row"><label for="team-scope">Categoría</label><select id="team-scope"><option value="Sub17">Sub 17</option><option value="1ra">Primera</option></select><span id="team-scope-status" role="status"></span></div>
     <div id="app-message" class="app-message" role="status" aria-live="polite" hidden></div>
     <section id="screen-home" class="screen active">
-      <header class="screen-header"><div><p class="eyebrow">CUERPO TÉCNICO · PALOMETAS</p><h1>Sub 17, todo a mano.</h1><p>Cumpleaños, entrenamientos, próximos rivales y jugadas.</p></div><button class="btn btn-primary" onclick="app.exportBirthdays()">Agendar todos los cumpleaños</button></header>
+      <header class="screen-header"><div><p class="eyebrow">CUERPO TÉCNICO · PALOMETAS</p><h1><span data-team-name>Sub 17</span>, todo a mano.</h1><p>Cumpleaños, entrenamientos, próximos rivales y jugadas.</p></div><button class="btn btn-primary" onclick="app.exportBirthdays()">Agendar todos los cumpleaños</button></header>
       <article class="training-home-card"><div><p class="eyebrow">PRETEMPORADA · SUB 17 · 2027</p><h2>Plan de seis semanas <span>· 12 entrenamientos</span></h2><p>19 ejercicios reutilizables, armados de cancha, variantes y gráficos descargables.</p></div><a class="btn btn-primary" href="pretemporada.html#plan">Abrir pretemporada <span aria-hidden="true">→</span></a></article>
       <div id="home-training"></div>
       <div class="quick-stats">
@@ -61,7 +69,7 @@
       </div>
     </section>
     <section id="screen-players" class="screen">
-      <header class="screen-header"><div><h1>Plantel Sub 17</h1><p>Los datos que necesitás para acompañar a cada jugadora.</p></div><div class="button-row"><button id="review-categories" class="btn btn-secondary" onclick="playersManager.reviewCategories()" hidden>Revisar otras categorías</button><button id="roster-import-open" type="button" class="btn btn-secondary">Incorporar desde Sub 15</button><button class="btn btn-primary" onclick="playersManager.editPlayer()">Agregar jugadora</button></div></header>
+      <header class="screen-header"><div><h1>Plantel <span data-team-name>Sub 17</span></h1><p>Los datos que necesitás para acompañar a cada jugadora.</p></div><div class="button-row"><button id="review-categories" class="btn btn-secondary" onclick="playersManager.reviewCategories()" hidden>Revisar otras categorías</button><button id="roster-import-open" type="button" class="btn btn-secondary">Incorporar desde Sub 15</button><button class="btn btn-primary" onclick="playersManager.editPlayer()">Agregar jugadora</button></div></header>
       <label class="search-label" for="player-search">Buscar por nombre o posición</label><input id="player-search" class="wide-search" type="search" placeholder="Buscar en el plantel">
       <div id="players-grid" class="players-grid" aria-live="polite"></div>
     </section>
@@ -72,7 +80,7 @@
       <noscript>Activá JavaScript para recorrer los entrenamientos.</noscript>
     </section>
     <section id="screen-formations" class="screen" aria-labelledby="formations-heading">
-      <header class="screen-header"><div><p class="eyebrow">PALOMETAS · SUB 17</p><h1 id="formations-heading">Formaciones</h1><p>Elegí a las chicas del plantel, ubicalas en la cancha y llevate la imagen para compartir o imprimir.</p></div></header>
+      <header class="screen-header"><div><p class="eyebrow">PALOMETAS · <span data-team-name>SUB 17</span></p><h1 id="formations-heading">Formaciones</h1><p>Elegí a las chicas del plantel, ubicalas en la cancha y llevate la imagen para compartir o imprimir.</p></div></header>
       <div id="formation-board"></div>
     </section>
     <section id="screen-exercise-builder" class="screen" aria-labelledby="exercise-builder-heading">
@@ -91,7 +99,7 @@
     </section>
     <section id="screen-config" class="screen">
       <header><h1>Accesos del cuerpo técnico</h1><p>Personas habilitadas para usar la página.</p></header>
-      <div class="config-card"><label for="new-user-email">Correo electrónico</label><div class="button-row"><input id="new-user-email" type="email"><button class="btn btn-primary" onclick="auth.addUserAccess()">Agregar acceso</button></div><div id="authorized-users-list"></div></div>
+      <div class="config-card"><p>Cuenta propietaria verificada: <strong id="owner-account"></strong>.</p><p>Los accesos del cuerpo técnico se habilitarán individualmente cuando el propietario autorice su incorporación. Esta página no crea cuentas ni modifica permisos.</p></div>
     </section>
   </main>
   <div id="board-print-page" aria-hidden="true"></div>
@@ -192,22 +200,22 @@
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script src="js/firebase-config.js?v=circuito-20261104-4"></script>
-  <script src="js/sub17-core.js?v=1"></script>
-  <script src="js/auth.js?v=sub17-2027"></script>
+  <script src="js/sub17-core.js?v=primera-candidate-20261226"></script>
+  <script src="js/auth.js?v=owner-firebase-20261226"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
   <script src="js/player-photos.js?v=20261104"></script>
-  <script src="js/players.js?v=fotos-20261104"></script>
-  <script src="js/matches.js?v=sub17-2027"></script>
-  <script src="js/library.js?v=pizarras-20261106"></script>
+  <script src="js/players.js?v=primera-candidate-20261226"></script>
+  <script src="js/matches.js?v=primera-candidate-20261226"></script>
+  <script src="js/library.js?v=primera-candidate-20261226"></script>
   <script src="js/training-data.js?v=circuito-20261104-5"></script>
   <script src="js/training-lineups.js?v=circuito-20261104-5"></script>
   <script src="js/training-boards.js?v=circuito-20261104-5"></script>
   <script src="js/warmup-motions.js?v=circuito-20261104-5"></script>
-  <script src="js/trainings.js?v=circuito-20261104-5"></script>
+  <script src="js/trainings.js?v=primera-candidate-20261226"></script>
   <script src="js/board-diagram.js?v=20261106"></script>
-  <script src="js/board-archive.js?v=20261106"></script>
-  <script src="js/board-editor.js?v=20261106"></script>
+  <script src="js/board-archive.js?v=primera-candidate-20261226"></script>
+  <script src="js/board-editor.js?v=primera-candidate-20261226"></script>
   <script src="js/roster-import.js?v=20261116"></script>
-  <script src="js/app.js?v=pizarras-20261106"></script>
+  <script src="js/app.js?v=primera-candidate-20261226"></script>
 </body>
 </html>

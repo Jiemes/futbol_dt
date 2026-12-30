@@ -99,7 +99,7 @@ const trainingsManager = {
         select.value = String(this.fieldPlayers); select.disabled = this.selectedIds.length > 0;
     },
     selectedPlayers() {
-        const roster = window.playersManager?.players || [];
+        const roster = (window.playersManager?.allPlayers || []).filter(Palometas.isSub17);
         return this.selectedIds.map(id => roster.find(player => player.id === id)).filter(Boolean);
     },
     restoreRoster() {
@@ -120,13 +120,13 @@ const trainingsManager = {
     },
     renderRoster() {
         const root = document.getElementById('training-roster-picker'); if (!root) return;
-        const roster = window.playersManager?.players || [], fields = roster.filter(player => !TrainingLineups.isKeeper(player)), keepers = roster.filter(TrainingLineups.isKeeper);
+        const roster = (window.playersManager?.allPlayers || []).filter(Palometas.isSub17), fields = roster.filter(player => !TrainingLineups.isKeeper(player)), keepers = roster.filter(TrainingLineups.isKeeper);
         if (!fields.length) { root.innerHTML = '<p class="text-muted">Cuando se cargue el plantel, vas a ver los nombres para elegir a las presentes.</p>'; return; }
         const keeperId = this.keeperId === null ? (keepers.length === 1 ? keepers[0].id : '') : this.keeperId;
         root.innerHTML = `<div class="training-roster-grid">${fields.map(player => `<label class="training-roster-player"><input type="checkbox" data-training-present value="${this.e(player.id)}" ${this.draftIds.has(player.id) ? 'checked' : ''}><span><strong>${this.e(Palometas.nameOf(player))}</strong></span></label>`).join('')}</div><label class="training-keeper-select" for="training-keeper-select">Arquera que se suma desde las 20</label><select id="training-keeper-select"><option value="">Asignar después</option>${keepers.map(player => `<option value="${this.e(player.id)}" ${player.id === keeperId ? 'selected' : ''}>${this.e(Palometas.nameOf(player))}</option>`).join('')}</select><div class="button-row training-roster-actions"><strong id="training-roster-count" role="status">${this.draftIds.size} de campo seleccionadas</strong><button type="button" class="btn btn-primary btn-sm" data-training-roster-apply>Usar estas chicas</button><button type="button" class="btn btn-secondary btn-sm" data-training-roster-clear>Limpiar selección</button></div><p id="training-roster-error" class="form-error" role="alert"></p><p class="text-muted">Elegí de 9 a 12 chicas de campo y sumá la arquera aparte. Podés cambiar las presentes antes de cada práctica.</p>`;
     },
     applyRoster() {
-        const fields = (window.playersManager?.players || []).filter(player => !TrainingLineups.isKeeper(player));
+        const fields = ((window.playersManager?.allPlayers || []).filter(Palometas.isSub17)).filter(player => !TrainingLineups.isKeeper(player));
         const ids = [...document.querySelectorAll('[data-training-present]:checked')].map(input => input.value).filter(id => fields.some(player => player.id === id));
         if (ids.length < 9 || ids.length > 12) { document.getElementById('training-roster-error').textContent = 'Elegí entre 9 y 12 jugadoras de campo para armar este entrenamiento.'; return; }
         this.selectedIds = ids; this.draftIds = new Set(ids); this.keeperId = document.getElementById('training-keeper-select').value;
@@ -135,7 +135,7 @@ const trainingsManager = {
     clearRoster() { this.selectedIds = []; this.draftIds.clear(); this.rosterChoiceMade = true; this.autoRoster = false; this.saveRoster(); this.renderRoster(); this.updateCount(); this.renderStage(); },
     refreshRoster() {
         if (!this.current || !document.getElementById('training-roster-picker')) return;
-        const roster = window.playersManager?.players || [];
+        const roster = (window.playersManager?.allPlayers || []).filter(Palometas.isSub17);
         if (!roster.length) { this.renderRoster(); this.updateCount(); this.renderStage(); return; }
         const fields = roster.filter(player => !TrainingLineups.isKeeper(player));
         if (!this.rosterChoiceMade && fields.length >= 9 && fields.length <= 12) {
@@ -199,7 +199,7 @@ const trainingsManager = {
         this.stopWarmup();
         const stage = this.current.stages[this.step], last = this.step === this.current.stages.length - 1;
         if (stage.moves?.length) this.warmupIndex = Math.max(0, Math.min(this.warmupIndex, stage.moves.length - 1));
-        const roster = window.playersManager?.players || [];
+        const roster = (window.playersManager?.allPlayers || []).filter(Palometas.isSub17);
         const keepers = roster.filter(TrainingLineups.isKeeper);
         const selectedKeeper = this.keeperId === null ? (keepers.length === 1 ? keepers[0] : null) : keepers.find(p => p.id === this.keeperId);
         const lineup = TrainingLineups.create(stage.type, this.fieldPlayers, this.selectedPlayers(), selectedKeeper);

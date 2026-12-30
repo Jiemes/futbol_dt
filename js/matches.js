@@ -8,8 +8,10 @@ const matchesManager = {
     async loadMatches() {
         if (!window.db || !window.auth?.currentUser) return;
         try {
+            const authGeneration = window.auth.generation;
             const snapshot = await window.db.collection('matches').get();
-            this.matches = Palometas.sortMatches(snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id })).filter(Palometas.isSub17));
+            if (!window.auth?.currentUser || window.auth.generation !== authGeneration) return;
+            this.matches = Palometas.sortMatches(snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id })).filter(match => Palometas.isInTeam(match, app.teamScope)));
             const filter = document.getElementById('match-tournament-filter'), previous = filter.value;
             filter.replaceChildren(new Option('Todos', ''));
             [...new Set(this.matches.map(match => match.tournament).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es')).forEach(name => filter.add(new Option(name, name)));
@@ -98,9 +100,13 @@ const matchesManager = {
             }));
             const data = Palometas.matchPayload({ rival: read('m-rival'), tournament: read('m-tournament'), round: read('m-round'),
                 date: read('m-date'), time: read('m-time'), condition: read('m-condition'), location: read('m-location'),
-                score_local: read('m-score-local'), score_rival: read('m-score-rival'), observations: read('m-observations') }, scorers);
+                score_local: read('m-score-local'), score_rival: read('m-score-rival'), observations: read('m-observations') }, scorers, app.teamScope);
             const id = read('match-edit-id');
-            if (id) await window.db.collection('matches').doc(id).update(data);
+            if (id) {
+                if (!this.matches.some(match => match.id === id)) throw new Error('Partido fuera de la categoría seleccionada.');
+                delete data.category;
+                await window.db.collection('matches').doc(id).update(data);
+            }
             else await window.db.collection('matches').add(data);
             await this.loadMatches(); document.getElementById('match-dialog').close(); app.notify('Partido guardado.');
         } catch (error) { console.error(error); errorElement.textContent = error.message || 'No se pudo guardar el partido.'; }

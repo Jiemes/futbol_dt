@@ -1,5 +1,25 @@
 const app = {
     showAllBirthdays: false,
+    teamScope: 'Sub17',
+    async changeTeam(scope) {
+        const select = document.getElementById('team-scope');
+        if (!['Sub17', '1ra'].includes(scope) || scope === this.teamScope) return;
+        if (document.querySelector('dialog[open]') || !window.boardsManager?.canChangeTeam()) { select.value = this.teamScope; return; }
+        this.teamScope = scope;
+        this.showAllBirthdays = false;
+        document.querySelectorAll('[data-team-name]').forEach(el => el.textContent = Palometas.teamName(scope));
+        document.getElementById('roster-import-open').hidden = scope !== 'Sub17';
+        document.getElementById('team-scope-status').textContent = scope === '1ra' ? 'Primera seleccionada. El plan de pretemporada y la práctica histórica son Sub 17.' : 'Sub 17 seleccionada.';
+        playersManager.players = playersManager.allPlayers.filter(player => Palometas.isInTeam(player, scope)).sort((a, b) => Palometas.nameOf(a).localeCompare(Palometas.nameOf(b), 'es'));
+        playersManager.renderPlayersList();
+        matchesManager.matches = []; matchesManager.renderMatches();
+        libraryManager.exercises = []; libraryManager.renderExercises();
+        window.boardsManager.resetTeam();
+        this.updateDashboard();
+        // Cargar con el alcance nuevo y evitar que la respuesta anterior se mezcle.
+        select.disabled = true;
+        try { await this.refresh(); } finally { select.disabled = false; }
+    },
     init() {
         document.querySelectorAll('[data-screen]').forEach(item => {
             item.addEventListener('click', () => item.dataset.screen === 'trainings' ? trainingsManager.showCatalog() : this.showScreen(item.dataset.screen, item.hasAttribute('data-board-archive')));
@@ -7,6 +27,7 @@ const app = {
         });
         document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => document.getElementById(button.dataset.close).close()));
         document.getElementById('birthday-toggle').addEventListener('click', () => { this.showAllBirthdays = !this.showAllBirthdays; this.updateDashboard(); });
+        document.getElementById('team-scope').addEventListener('change', event => this.changeTeam(event.target.value));
         playersManager.init(); matchesManager.init(); libraryManager.init(); boardsManager.init(); trainingsManager.init();
         this.updateDashboard();
     },
@@ -33,7 +54,7 @@ const app = {
         const players = window.playersManager?.players || [];
         document.getElementById('stat-total-players').textContent = players.length;
         document.getElementById('stat-goalkeepers').textContent = players.filter(player => /arquera|portera/i.test(player.position || '')).length;
-        const birthdays = Palometas.birthdays(players);
+        const birthdays = Palometas.birthdays(players, new Date(), this.teamScope);
         document.getElementById('stat-bday-month').textContent = birthdays.filter(player => player.birthday.days <= 30).length;
         const list = document.getElementById('birthday-list'); list.replaceChildren();
         if (!birthdays.length) list.innerHTML = '<p class="text-muted">Completá las fechas de nacimiento del plantel para ver los próximos cumpleaños.</p>';
@@ -55,8 +76,8 @@ const app = {
         window.boardsManager?.refreshRoster();
     },
     exportBirthdays(players = playersManager.players) {
-        if (!Palometas.birthdays(players).length) { this.notify('No hay cumpleaños válidos para exportar.', true); return; }
-        Palometas.download(Palometas.birthdayCalendar(players), 'text/calendar;charset=utf-8', 'cumpleanos-palometas-sub17.ics');
+        if (!Palometas.birthdays(players, new Date(), this.teamScope).length) { this.notify('No hay cumpleaños válidos para exportar.', true); return; }
+        Palometas.download(Palometas.birthdayCalendar(players, new Date(), this.teamScope), 'text/calendar;charset=utf-8', `cumpleanos-palometas-${this.teamScope === '1ra' ? 'primera' : 'sub17'}.ics`);
         this.notify('Agenda descargada. Importala en tu calendario y revisá que los avisos estén activados.');
     }
 };

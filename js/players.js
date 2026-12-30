@@ -10,11 +10,13 @@ const playersManager = {
     async loadPlayers() {
         if (!window.db || !window.auth?.currentUser) return;
         try {
+            const authGeneration = window.auth.generation;
             const snapshot = await window.db.collection('players').get();
+            if (!window.auth?.currentUser || window.auth.generation !== authGeneration) return;
             this.allPlayers = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }));
-            this.players = this.allPlayers.filter(Palometas.isSub17).sort((a, b) => Palometas.nameOf(a).localeCompare(Palometas.nameOf(b), 'es'));
+            this.players = this.allPlayers.filter(player => Palometas.isInTeam(player, app.teamScope)).sort((a, b) => Palometas.nameOf(a).localeCompare(Palometas.nameOf(b), 'es'));
             this.renderPlayersList();
-            document.getElementById('review-categories').hidden = !auth.currentUser.isOwner || !this.allPlayers.some(player => !Palometas.isSub17(player));
+            document.getElementById('review-categories').hidden = !auth.currentUser.isOwner || !this.allPlayers.some(player => !Palometas.isSub17(player) && !Palometas.isPrimera(player));
             app.updateDashboard();
             // The existing login calls loadPlayers(); hydrate the remaining panels here.
             await Promise.allSettled([matchesManager.loadMatches(), libraryManager.loadExercises()]);
@@ -53,7 +55,7 @@ const playersManager = {
         document.getElementById('p-second-position').value = player.second_position === '-' ? '' : player.second_position || '';
         document.getElementById('p-phone').value = player.phone || '';
         document.getElementById('p-emergency').value = player.emergency_contact || '';
-        document.getElementById('player-title').textContent = id ? 'Datos de la jugadora' : 'Agregar jugadora a Sub 17';
+        document.getElementById('player-title').textContent = id ? 'Datos de la jugadora' : 'Agregar jugadora a ' + Palometas.teamName(app.teamScope);
         document.getElementById('player-delete').hidden = !id;
         document.getElementById('player-form-error').textContent = '';
         document.getElementById('player-dialog').showModal();
@@ -67,7 +69,7 @@ const playersManager = {
         if (!alias || (birthdate && (!Palometas.parseDate(birthdate) || birthdate > Palometas.todayISO()))) {
             errorElement.textContent = 'Completá el nombre y revisá la fecha de nacimiento.'; return;
         }
-        const data = { alias, full_name: document.getElementById('p-name').value.trim(), birthdate: birthdate || null, category: 'Sub17',
+        const data = { alias, full_name: document.getElementById('p-name').value.trim(), birthdate: birthdate || null, category: app.teamScope,
             position: document.getElementById('p-position').value, second_position: document.getElementById('p-second-position').value.trim(),
             phone: document.getElementById('p-phone').value.trim(), emergency_contact: document.getElementById('p-emergency').value.trim() };
         const id = document.getElementById('p-edit-id').value;
@@ -75,7 +77,11 @@ const playersManager = {
         button.disabled = true;
         document.getElementById('player-delete').disabled = true;
         try {
-            if (id) await window.db.collection('players').doc(id).update(data);
+            if (id) {
+                if (!this.players.some(item => item.id === id)) throw new Error('La jugadora no pertenece a la categoría seleccionada.');
+                delete data.category; // Nunca renombrar la categoría ni los campos ajenos al formulario al editar.
+                await window.db.collection('players').doc(id).update(data);
+            }
             else await window.db.collection('players').add(data);
             await this.loadPlayers(); document.getElementById('player-dialog').close(); app.notify('Datos de la jugadora guardados.');
         } catch (error) { console.error(error); errorElement.textContent = 'No se pudo guardar. Los datos siguen en el formulario para reintentar.'; }
@@ -87,7 +93,7 @@ const playersManager = {
         const player = this.players.find(item => item.id === id);
         const remove = document.getElementById('player-delete'), save = document.getElementById('player-save');
         if (!player || remove.disabled || save.disabled) return;
-        if (!confirm('¿Borrar a ' + Palometas.nameOf(player) + ' del plantel Sub 17? Esta acción elimina su ficha.')) return;
+        if (!confirm('¿Borrar a ' + Palometas.nameOf(player) + ' del plantel ' + Palometas.teamName(app.teamScope) + '? Esta acción elimina su ficha.')) return;
         remove.disabled = true; save.disabled = true;
         document.getElementById('player-form-error').textContent = '';
         try {
@@ -99,13 +105,13 @@ const playersManager = {
     reviewCategories() {
         if (!window.auth?.currentUser?.isOwner) return;
         const grid = document.getElementById('cleanup-list'); grid.replaceChildren();
-        for (const player of this.allPlayers.filter(item => !Palometas.isSub17(item))) {
+        for (const player of this.allPlayers.filter(item => !Palometas.isSub17(item) && !Palometas.isPrimera(item))) {
             const row = document.createElement('div'); row.className = 'cleanup-row';
             const label = document.createElement('label'); label.textContent = Palometas.nameOf(player);
             const small = document.createElement('small'); small.textContent = player.category || 'Sin categoría'; label.appendChild(small);
             const select = document.createElement('select'); select.dataset.playerId = player.id; select.setAttribute('aria-label', 'Acción para ' + Palometas.nameOf(player));
             for (const [value, name] of [['keep', 'Conservar'], ['promote', 'Incorporar a Sub 17'], ['delete', 'Borrar registro']]) select.add(new Option(name, value));
-            if (/^(1ra|primera|res|reserva)$/i.test(player.category || '')) select.value = 'delete';
+            // Todas las categorías excluidas quedan en Conservar por defecto.
             row.append(label, select); grid.appendChild(row);
         }
         if (!grid.children.length) grid.innerHTML = '<p>No hay jugadoras de otras categorías.</p>';
@@ -116,7 +122,7 @@ const playersManager = {
         if (!window.db || !window.auth?.currentUser?.isOwner) return;
         const button = document.getElementById('cleanup-apply'); if (button.disabled) return;
         const selected = [...document.querySelectorAll('#cleanup-list select')].filter(select => select.value !== 'keep').map(select => ({
-            player: this.allPlayers.find(player => player.id === select.dataset.playerId && !Palometas.isSub17(player)), action: select.value
+            player: this.allPlayers.find(player => player.id === select.dataset.playerId && !Palometas.isSub17(player) && !Palometas.isPrimera(player)), action: select.value
         })).filter(item => item.player);
         if (!selected.length) { document.getElementById('cleanup-error').textContent = 'Elegí al menos un cambio.'; return; }
         if (selected.length > 450) { document.getElementById('cleanup-error').textContent = 'Aplicá los cambios en grupos de hasta 450 registros.'; return; }

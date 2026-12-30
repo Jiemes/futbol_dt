@@ -91,3 +91,19 @@ test('la carga acepta GIF real y rechaza archivos falsos o demasiado grandes', a
     await assert.rejects(core.validateGif(new File(['GIF89a'], 'imagen.png')), /Elegí un GIF/);
     await assert.rejects(core.validateGif({ name: 'grande.gif', size: 600 * 1024 + 1 }), /hasta 600 KB/);
 });
+
+test('scope Primera recupera ids sin reclasificar ni alterar otras categorias', () => {
+    const roster = [{id:'p1',alias:'Demo A',category:'1ra',birthdate:'2001-01-10',legacy:'keep'}, {id:'p2',alias:'Demo B',category:'Primera',birthdate:'2002-02-20'}, {id:'s1',alias:'Demo C',category:'U-17',birthdate:'2011-01-10'}, {id:'r1',alias:'Demo D',category:'Reserva'}, {id:'x',category:'Sub15'}];
+    const before = JSON.stringify(roster);
+    assert.deepEqual(roster.filter(r => core.isInTeam(r,'1ra')).map(r=>r.id),['p1','p2']);
+    assert.deepEqual(roster.filter(r => core.isInTeam(r,'Sub17')).map(r=>r.id),['s1']);
+    assert.equal(JSON.stringify(roster),before);
+    const now = new Date('2026-12-26T12:00:00Z');
+    assert.deepEqual(core.birthdays(roster,now,'1ra').map(r => r.id),['p1','p2']);
+    const ics = core.birthdayCalendar(roster,now,'1ra');
+    assert.ok(ics.includes('UID:primera-cumple-p1@palometas.futbol-dt'));
+    assert.ok(!ics.includes('Demo C'));
+    assert.ok(core.birthdayCalendar(roster,now).includes('UID:sub17-cumple-s1@palometas.futbol-dt'));
+    assert.equal(core.matchPayload({rival:'Demo'},[],'1ra').category,'1ra');
+    assert.equal(core.matchPayload({rival:'Demo'}).category,'Sub17');
+});

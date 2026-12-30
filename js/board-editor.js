@@ -48,7 +48,7 @@ window.boardsManager = (() => {
             <div class="board-editor-grid">
                 <aside class="board-tools" aria-label="${formation ? 'Plantel y esquemas' : 'Materiales y jugadoras'}">
                     ${formation ? `<h2>Esquema inicial</h2><div class="board-preset"><select data-board-preset aria-label="Esquema inicial">${Object.keys(presets).map(value => option(value, value)).join('')}</select>${button('preset', 'Armar')}</div>
-                    <h2>Plantel Sub 17</h2><input type="search" data-board-roster-search aria-label="Buscar jugadora" placeholder="Buscar jugadora"><div class="board-roster" data-board-roster></div>` : `<h2>Jugadoras</h2>
+                    <h2>Plantel <span data-team-name>Sub 17</span></h2><input type="search" data-board-roster-search aria-label="Buscar jugadora" placeholder="Buscar jugadora"><div class="board-roster" data-board-roster></div>` : `<h2>Jugadoras</h2>
                     <div class="board-tool-grid">${Object.entries(diagram.teams).map(([key, color]) => tool('player', color.name, 'user', 'data-team="' + key + '" style="--board-swatch:' + color.fill + '"')).join('')}</div>
                     <h2>Materiales y recorridos</h2><div class="board-tool-grid">${Object.entries(diagram.materials).map(([key, item]) => tool(key, item.name, item.icon)).join('')}</div>`}
                 </aside>
@@ -653,7 +653,9 @@ window.boardsManager = (() => {
             const revision = this.archiveRevision;
             this.renderSaved();
             try {
+                const authGeneration = window.auth.generation;
                 const saved = await archive.load(this.kind);
+                if (!window.auth?.currentUser || window.auth.generation !== authGeneration) return;
                 if (revision === this.archiveRevision) this.saved = saved;
                 this.loaded = true;
             } catch (error) {
@@ -717,7 +719,7 @@ window.boardsManager = (() => {
 
         picture(items = this.items, subtitle = '', light = false) {
             const date = this.get('date')?.value;
-            const title = this.title() || (this.formation ? 'Formación Sub 17' : 'Ejercicio Sub 17');
+            const title = this.title() || (this.formation ? 'Formación ' + Palometas.teamName(app.teamScope) : 'Ejercicio ' + Palometas.teamName(app.teamScope));
             return diagram.picture(this.board.field, items, this.roster, title, subtitle || (date ? Palometas.formatDate(date) : ''), light);
         }
 
@@ -804,6 +806,9 @@ window.boardsManager = (() => {
                 else editor.hide();
             });
         },
+        canChangeTeam() { return !editors.some(editor => editor.busy || editor.loading) && editors.every(editor => editor.canOpen()); },
+        purgePrivate() { editors.forEach(editor => { editor.hide(); editor.archiveRevision++; editor.saved = []; editor.record = null; editor.roster.clear(); editor.loaded = false; editor.setDraft({ board: diagram.normalize({ field: editor.formation ? 'full' : 'half' }) }); }); },
+        resetTeam() { editors.forEach(editor => { editor.setDraft({ board: diagram.normalize({ field: editor.formation ? 'full' : 'half' }) }); }); },
         refreshRoster() { editors.forEach(editor => editor.refreshRoster()); }
     };
 })();

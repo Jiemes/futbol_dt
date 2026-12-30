@@ -16,14 +16,17 @@ const libraryManager = {
     async loadExercises() {
         if (!window.db || !window.auth?.currentUser) return;
         const collections = ['tactical_gifs', 'exercises'];
+        const authGeneration = window.auth.generation;
         const results = await Promise.allSettled(collections.map(name => window.db.collection(name).get()));
+        if (!window.auth?.currentUser || window.auth.generation !== authGeneration) return;
         this.exercises = [];
         results.forEach((result, index) => {
             if (result.status !== 'fulfilled') { console.error(result.reason); return; }
             result.value.docs.forEach(doc => {
                 const data = doc.data();
                 if (data.format === 'palometas-board-v1') return;
-                if (data.team_category && !Palometas.isSub17({ category: data.team_category })) return;
+                if (data.team_category && !Palometas.isInTeam({ category: data.team_category }, app.teamScope)) return;
+                if (!data.team_category && collections[index] === 'tactical_gifs' && app.teamScope !== 'Sub17') return; // No reclasificar jugadas antiguas sin categoría.
                 if (!data.title && !data.name && !Palometas.imageURL(data.gif_url)) return;
                 this.exercises.push({ ...data, id: doc.id, collection: collections[index], title: data.name || data.title || 'Jugada sin nombre', phase: data.phase || data.category || 'Jugada' });
             });
@@ -124,7 +127,7 @@ const libraryManager = {
                 });
             }
             if (!url) throw new Error('Usá un enlace HTTPS válido para la jugada.');
-            await ref.set({ name: title, team_category: 'Sub17', phase: document.getElementById('gif-phase').value,
+            await ref.set({ name: title, team_category: app.teamScope, phase: document.getElementById('gif-phase').value,
                 description: document.getElementById('gif-description').value.trim().slice(0, 4000), gif_url: url, created_at: new Date().toISOString() });
             await this.loadExercises(); document.getElementById('gif-dialog').close(); app.notify('Jugada guardada.');
         } catch (error) {

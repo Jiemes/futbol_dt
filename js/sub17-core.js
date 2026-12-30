@@ -3,6 +3,9 @@
     const TIME_ZONE = 'America/Argentina/Buenos_Aires';
     const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const isSub17 = record => ['sub17', 'u17'].includes(String(record?.category ?? '').toLowerCase().replace(/[\s_-]/g, ''));
+    const isPrimera = record => ['1ra', '1era', 'primera'].includes(String(record?.category ?? '').toLowerCase().replace(/[\s_-]/g, ''));
+    const isInTeam = (record, scope = 'Sub17') => scope === '1ra' ? isPrimera(record) : isSub17(record);
+    const teamName = scope => scope === '1ra' ? 'Primera' : 'Sub 17';
     const nameOf = player => player.alias || player.full_name || 'Sin nombre';
     const pad = n => String(n).padStart(2, '0');
     function parseDate(value) {
@@ -28,9 +31,9 @@
         if (date < today) date = birthdayInYear(birth, current.year + 1);
         return { date, days: Math.round((Date.parse(date + 'T12:00:00Z') - Date.parse(today + 'T12:00:00Z')) / 86400000) };
     }
-    function birthdays(players, now = new Date()) {
+    function birthdays(players, now = new Date(), scope = 'Sub17') {
         const today = todayISO(now);
-        return players.filter(isSub17).map(player => ({ ...player, birthday: nextBirthday(player.birthdate, today) }))
+        return players.filter(player => isInTeam(player, scope)).map(player => ({ ...player, birthday: nextBirthday(player.birthdate, today) }))
             .filter(player => player.birthday).sort((a, b) => a.birthday.days - b.birthday.days || nameOf(a).localeCompare(nameOf(b), 'es'));
     }
     function formatDate(date) {
@@ -47,19 +50,19 @@
         }
         lines.push(current); return lines.join('\r\n');
     }
-    function birthdayCalendar(players, now = new Date()) {
+    function birthdayCalendar(players, now = new Date(), scope = 'Sub17') {
         const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
         const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Palometas//Sub17//ES', 'CALSCALE:GREGORIAN',
-            'X-WR-CALNAME:Cumpleaños Palometas Sub 17', `X-WR-TIMEZONE:${TIME_ZONE}`,
+            `X-WR-CALNAME:Cumpleaños Palometas ${teamName(scope)}`, `X-WR-TIMEZONE:${TIME_ZONE}`,
             'BEGIN:VTIMEZONE', `TZID:${TIME_ZONE}`, 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:-0300', 'TZOFFSETTO:-0300', 'TZNAME:ART', 'END:STANDARD', 'END:VTIMEZONE'];
-        for (const player of birthdays(players, now)) {
+        for (const player of birthdays(players, now, scope)) {
             const birth = parseDate(player.birthdate), date = player.birthday.date.replace(/-/g, '');
             const recurrence = birth.month === 2 && birth.day === 29 ? 'FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1' : 'FREQ=YEARLY';
             const uid = encodeURIComponent(player.id || `${nameOf(player)}-${player.birthdate}`);
-            lines.push('BEGIN:VEVENT', `UID:sub17-cumple-${uid}@palometas.futbol-dt`, `DTSTAMP:${stamp}`,
+            lines.push('BEGIN:VEVENT', `UID:${scope === '1ra' ? 'primera' : 'sub17'}-cumple-${uid}@palometas.futbol-dt`, `DTSTAMP:${stamp}`,
                 `DTSTART;TZID=${TIME_ZONE}:${date}T090000`, `DTEND;TZID=${TIME_ZONE}:${date}T091000`,
                 `RRULE:${recurrence}`, `SUMMARY:${escapeICS('Cumpleaños de ' + nameOf(player))}`,
-                'DESCRIPTION:Saludo de cumpleaños. Palometas Sub 17.', 'TRANSP:TRANSPARENT',
+                `DESCRIPTION:Saludo de cumpleaños. Palometas ${teamName(scope)}.`, 'TRANSP:TRANSPARENT',
                 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0M', `DESCRIPTION:${escapeICS('Saludar a ' + nameOf(player))}`, 'END:VALARM', 'END:VEVENT');
         }
         lines.push('END:VCALENDAR');
@@ -70,7 +73,7 @@
         if (!/^\d{1,2}$/.test(String(value))) throw new Error('Los goles deben ser números enteros entre 0 y 99.');
         return Number(value);
     }
-    function matchPayload(values, scorers = []) {
+    function matchPayload(values, scorers = [], scope = 'Sub17') {
         const rival = String(values.rival ?? '').trim();
         if (!rival) throw new Error('Ingresá el nombre del rival.');
         const dateOnly = values.date || '';
@@ -88,7 +91,7 @@
         }
         const cleanScorers = [...grouped.values()];
         if (own !== null && cleanScorers.reduce((total, row) => total + row.goals, 0) > own) throw new Error('Las goleadoras suman más goles que el resultado de Palometas.');
-        return { category: 'Sub17', rival, tournament: String(values.tournament || '').trim(), round: String(values.round || '').trim(),
+        return { category: scope === '1ra' ? '1ra' : 'Sub17', rival, tournament: String(values.tournament || '').trim(), round: String(values.round || '').trim(),
             date: dateOnly ? dateOnly + (values.time ? `T${values.time}:00` : '') : null,
             condition: values.condition || '', location: String(values.location || '').trim(),
             score_local: own, score_rival: rivalScore, scorers: cleanScorers, observations: String(values.observations || '').trim() };
@@ -119,7 +122,7 @@
         const link = document.createElement('a'); link.href = url; link.download = filename;
         document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
-    const api = { TIME_ZONE, escapeHTML, isSub17, nameOf, parseDate, todayISO, nextBirthday, birthdays, formatDate, birthdayCalendar, matchPayload, isPlayed, sortMatches, imageURL, validateGif, download };
+    const api = { TIME_ZONE, escapeHTML, isSub17, isPrimera, isInTeam, teamName, nameOf, parseDate, todayISO, nextBirthday, birthdays, formatDate, birthdayCalendar, matchPayload, isPlayed, sortMatches, imageURL, validateGif, download };
     root.Palometas = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);

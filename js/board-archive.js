@@ -13,7 +13,7 @@ window.BoardArchive = (() => {
     function allowed(entry, roster) {
         const { data } = entry;
         const category = data.team_category || data.category;
-        if (category) return Palometas.isSub17({ category });
+        if (category) return Palometas.isInTeam({ category }, app.teamScope);
         if (data.format === diagram.format) return false;
         return legacyPlayers(data).some(player => roster.has(player?.id));
     }
@@ -61,11 +61,12 @@ window.BoardArchive = (() => {
 
     async function save(kind, entry, details) {
         if (!window.db || !window.auth?.currentUser) throw new Error('Ingresá al sitio para guardar la pizarra.');
+        if (entry && !allowed(entry, new Map((window.playersManager?.players || []).map(p => [p.id, p.alias])))) throw new Error('Pizarra fuera de la categoría seleccionada.');
         const source = collection(kind);
         const ref = entry ? source.doc(entry.id) : source.doc();
         const now = new Date().toISOString();
         const data = {
-            format: diagram.format, team_category: 'Sub17', name: details.title,
+            format: diagram.format, team_category: entry?.data.team_category || entry?.data.category || app.teamScope, name: details.title,
             description: details.notes, board_data: details.board,
             created_at: entry?.data.created_at || now, updated_at: now,
             board_revision: revision(entry?.data) + 1
